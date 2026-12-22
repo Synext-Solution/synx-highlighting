@@ -1,0 +1,155 @@
+name: Publish verified packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify existing downloads or also publish missing registry versions
+        type: choice
+        required: true
+        default: verify
+        options: [verify, publish]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synx-registry-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'Synext-Solution/synx-highlighting' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/check.yml
+
+  inspect:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.review.outputs.tag }}
+      missing: ${{ steps.review.outputs.missing }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tagged distribution and both live registries
+        id: review
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' package.json)
+          tag="v$version"
+          git merge-base --is-ancestor "refs/tags/$tag^{commit}" HEAD
+          git diff --exit-code "refs/tags/$tag" HEAD -- package.json LICENSE package-control.json language-configuration.json syntaxes
+          gh release view "$tag" --json isDraft,isPrerelease,tagName | jq -e --arg tag "$tag" \
+            '.tagName == $tag and (.isDraft or .isPrerelease | not)'
+          directory="$RUNNER_TEMP/downloads"
+          gh release download "$tag" --dir "$directory"
+          checksums=$(jq -er '.checksums' .github/release.json)
+          marketplace=$(jq -er '.marketplace' .github/release.json)
+          cd "$directory"
+          printf '%s  SHA256SUMS\n' "$checksums" | sha256sum -c -
+          sha256sum --strict --check SHA256SUMS
+          { echo SHA256SUMS; cut -c 67- SHA256SUMS; } | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
+          npm_file="synext-solution-synx-grammar-$version.tgz"
+          vsix="synx-highlighting-$version.vsix"
+          payload=(LICENSE README.md language-configuration.json syntaxes/{synx,markdown}.tmLanguage.json)
+          printf 'package/%s\n' package.json "${payload[@]}" | LC_ALL=C sort > "$RUNNER_TEMP/npm-files"
+          tar -tzf "$npm_file" | LC_ALL=C sort | diff -u "$RUNNER_TEMP/npm-files" -
+          tar -tvzf "$npm_file" | awk 'substr($1,1,1) != "-" { exit 1 }'
+          printf '%s\n' '[Content_Types].xml' extension.vsixmanifest extension/{LICENSE.txt,readme.md,package.json} \
+            extension/language-configuration.json extension/syntaxes/{synx,markdown}.tmLanguage.json \
+            | LC_ALL=C sort > "$RUNNER_TEMP/vsix-files"
+          unzip -Z1 "$vsix" | LC_ALL=C sort | diff -u "$RUNNER_TEMP/vsix-files" -
+          tar -xOzf "$npm_file" package/package.json | cmp - "$GITHUB_WORKSPACE/package.json"
+          for file in "${payload[@]}"; do
+            git -C "$GITHUB_WORKSPACE" show "refs/tags/$tag:$file" > "$RUNNER_TEMP/tagged"
+            tar -xOzf "$npm_file" "package/$file" | cmp - "$RUNNER_TEMP/tagged"
+            case "$file" in
+              LICENSE) member=LICENSE.txt ;;
+              README.md) member=readme.md ;;
+              *) member=$file ;;
+            esac
+            unzip -p "$vsix" "extension/$member" | cmp - "$RUNNER_TEMP/tagged"
+          done
+          unzip -p "$vsix" extension/package.json | jq -e --arg v "$version" \
+            '.name == "synx-highlighting" and .publisher == "synext-solution" and .version == $v
+            and .license == "MIT" and (.contributes | keys == ["grammars","languages"])
+            and (keys == ["bugs","categories","contributes","description","displayName","engines",
+              "files","homepage","keywords","license","name","publisher","repository","version"])'
+
+          missing='[]'
+          inspect() {
+            local channel=$1 file=$2 url=$3 expected=$4 status
+            status=$(curl --proto '=https' --location --silent --show-error --compressed \
+              --retry 3 --max-time 60 --output "$RUNNER_TEMP/$channel" --write-out '%{http_code}' "$url")
+            if [[ $status == 200 ]]; then
+              printf '%s  %s\n' "$expected" "$RUNNER_TEMP/$channel" | sha256sum -c -
+              echo "$channel $version matches the reviewed digest" >> "$GITHUB_STEP_SUMMARY"
+            elif [[ $status == 404 && $MODE == publish ]]; then
+              printf '%s  %s\n' "$expected" "$file" | sha256sum -c -
+              missing=$(jq -c --arg channel "$channel" --arg file "$file" --arg sha "$expected" \
+                --arg url "$url" '. + [{channel:$channel,file:$file,sha:$sha,url:$url}]' <<< "$missing")
+            else
+              echo "::error::$channel returned HTTP $status for $version"
+              exit 1
+            fi
+          }
+          inspect npm "$npm_file" "https://registry.npmjs.org/@synext-solution/synx-grammar/-/synx-grammar-$version.tgz" \
+            "$(sha256sum "$npm_file" | cut -d ' ' -f 1)"
+          inspect marketplace "$vsix" "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/synext-solution/vsextensions/synx-highlighting/$version/vspackage" \
+            "$marketplace"
+          printf 'tag=%s\nmissing=%s\n' "$tag" "$missing" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: inspect
+    if: inputs.mode == 'publish' && needs.inspect.outputs.missing != '[]'
+    environment: registries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.inspect.outputs.missing) }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Retrieve only the reviewed package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.inspect.outputs.tag }}
+          FILE: ${{ matrix.target.file }}
+          SHA: ${{ matrix.target.sha }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$FILE"
+          printf '%s  %s\n' "$SHA" "$FILE" | sha256sum -c -
+      - name: Publish the npm tarball
+        if: matrix.target.channel == 'npm'
+        env:
+          FILE: ${{ matrix.target.file }}
+        run: npm publish "$FILE" --registry=https://registry.npmjs.org/ --ignore-scripts --access public --provenance
+      - name: Publish the VSIX
+        if: matrix.target.channel == 'marketplace'
+        env:
+          FILE: ${{ matrix.target.file }}
+        run: npm exec --yes --ignore-scripts --package=@vscode/vsce@4.1.1 -- vsce publish --oidc --packagePath "$FILE"
+      - name: Confirm the anonymously downloaded bytes
+        env:
+          URL: ${{ matrix.target.url }}
+          SHA: ${{ matrix.target.sha }}
+        run: |
+          curl --fail --proto '=https' --silent --show-error --location --compressed \
+            --retry 60 --retry-delay 20 --retry-all-errors --retry-max-time 1200 --max-time 60 \
+            --output "$RUNNER_TEMP/download" "$URL"
+          printf '%s  %s\n' "$SHA" "$RUNNER_TEMP/download" | sha256sum -c -

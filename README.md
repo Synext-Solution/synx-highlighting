@@ -1,12 +1,75 @@
 # Synx syntax highlighting
 
-Open a `.synx` file to highlight it with your editor's theme. The same
-TextMate rules support `synx` and `synx-reject` code fences in the Markdown
-source editor in VS Code and compatible hosts.
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=synext-solution.synx-highlighting) · [npm](https://www.npmjs.com/package/@synext-solution/synx-grammar) · [Editor downloads](https://github.com/Synext-Solution/synx-highlighting/releases/tag/v0.0.0) · [Checksums](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/SHA256SUMS)
 
-[Download all formats](https://github.com/Synext-Solution/synx-highlighting/releases/tag/v0.0.0) · [Checksums](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/SHA256SUMS)
+Highlight `.synx` files and fenced Synx blocks in Markdown. The grammar
+distinguishes declarations, calls, types, literals, comments and expressions
+inside strings. Your editor or renderer supplies the colors.
 
-## Choose an editor
+## VS Code and Markdown
+
+Install **Synx Code and Markdown** from the Marketplace or run
+
+```sh
+code --install-extension synext-solution.synx-highlighting
+```
+
+Open a `.synx` file. If the status bar says **Plain Text**, choose **Synx**
+from the language mode picker. For Markdown, use a language label on the
+opening fence.
+
+````markdown
+```synx
+// Place Synx source here.
+```
+````
+
+`synx-reject` uses the same colors for intentionally invalid snippets.
+The extension highlights the Markdown **source editor**. Each preview,
+documentation site or repository viewer needs its own renderer support.
+Use one Synx grammar per editor to avoid conflicting registrations.
+
+## Shiki and web documentation
+
+Install the [grammar package](https://www.npmjs.com/package/@synext-solution/synx-grammar)
+alongside Shiki. The package contains JSON data and has no runtime dependencies.
+
+```sh
+npm install @synext-solution/synx-grammar shiki
+```
+
+Save this example as `highlight.mjs`. Run `node highlight.mjs input.synx > output.html`
+to render a file. For a documentation site, reuse the highlighter across pages.
+
+```js
+import { readFile } from 'node:fs/promises'
+import { createHighlighter } from 'shiki'
+import synx from '@synext-solution/synx-grammar' with { type: 'json' }
+
+const source = await readFile(process.argv[2], 'utf8')
+const theme = 'github-dark'
+const highlighter = await createHighlighter({ langs: [synx], themes: [theme] })
+try {
+  console.log(highlighter.codeToHtml(source, { lang: synx.name, theme }))
+} finally {
+  highlighter.dispose()
+}
+```
+
+| Import | Content |
+| --- | --- |
+| `@synext-solution/synx-grammar` | TextMate grammar for `source.synx`, with the `synx-reject` alias |
+| `@synext-solution/synx-grammar/markdown` | Injection grammar for TextMate hosts using `text.html.markdown` |
+| `@synext-solution/synx-grammar/configuration` | Comment markers, brackets and auto-closing pairs |
+
+For a Markdown renderer, pass the body of each `synx` or `synx-reject` fence
+to Shiki. A TextMate host can instead load the [source grammar](https://raw.githubusercontent.com/Synext-Solution/synx-highlighting/v0.0.0/syntaxes/synx.tmLanguage.json)
+and the [Markdown injection](https://raw.githubusercontent.com/Synext-Solution/synx-highlighting/v0.0.0/syntaxes/markdown.tmLanguage.json) together.
+The [versioned CDN](https://cdn.jsdelivr.net/gh/Synext-Solution/synx-highlighting@v0.0.0/syntaxes/synx.tmLanguage.json) serves the same source
+grammar. The [npm tarball](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/synext-solution-synx-grammar-0.0.0.tgz)
+is available for offline installation.
+
+## More editors
 
 | Editor | Installation |
 | --- | --- |
@@ -22,9 +85,8 @@ source editor in VS Code and compatible hosts.
 | Micro | Save [synx.yaml](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/synx.yaml) in the `syntax` directory of your Micro configuration, usually `~/.config/micro/syntax/`. |
 | GNU nano | Download [synx.nanorc](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/synx.nanorc) and run `nano --rcfile synx.nanorc` from the download directory. For regular use, add an `include` line with its quoted absolute path to your nanorc file. |
 
-The VSIX contains declarative rules only. It provides syntax highlighting
-in source editors. Markdown preview and semantic language services are
-separate host features. Use one Synx grammar per editor.
+The VSIX contains only declarative rules, editor configuration and package
+metadata. It has no executable entry point or language server.
 
 ## Documents and terminals
 
@@ -42,21 +104,6 @@ nested comments and interpolation. Nano highlights strings on one line
 and can carry a block comment marker inside a line comment onto later lines.
 Sublime syntax uses bounded lookahead for deeply nested generic paths
 and contract bindings.
-
-## Shiki and TextMate hosts
-
-Use the [Synx JSON grammar](https://raw.githubusercontent.com/Synext-Solution/synx-highlighting/v0.0.0/syntaxes/synx.tmLanguage.json)
-for `source.synx` or the [XML grammar](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/Synx.tmLanguage).
-The [Markdown injection](https://raw.githubusercontent.com/Synext-Solution/synx-highlighting/v0.0.0/syntaxes/markdown.tmLanguage.json)
-targets `text.html.markdown` and requires the source grammar.
-The [versioned CDN URL](https://cdn.jsdelivr.net/gh/Synext-Solution/synx-highlighting@v0.0.0/syntaxes/synx.tmLanguage.json)
-serves the same JSON for web applications.
-
-The [npm archive](https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/synext-solution-synx-grammar-0.0.0.tgz)
-contains JSON data with no runtime dependencies. Install it directly with
-`npm install https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/synext-solution-synx-grammar-0.0.0.tgz`.
-Load the JSON exported by `@synext-solution/synx-grammar` as a Shiki
-language. The `/markdown` export contains the injection grammar.
 
 ## License
 

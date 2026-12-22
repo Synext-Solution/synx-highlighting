@@ -1,0 +1,57 @@
+name: Check distribution
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check public files and package boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          payload=(LICENSE README.md language-configuration.json package.json
+            syntaxes/markdown.tmLanguage.json syntaxes/synx.tmLanguage.json)
+          printf '%s\n' "${payload[@]}" package-control.json .gitattributes .github/release.json \
+            .github/workflows/{check,publish}.yml | sort > "$RUNNER_TEMP/repository"
+          git ls-files --stage | awk '$1 != "100644" { exit 1 }'
+          git ls-files | sort | diff -u "$RUNNER_TEMP/repository" -
+          jq -e '.name == "@synext-solution/synx-grammar" and .license == "MIT"
+            and (.version | test("^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$"))
+            and (.repository.url == "https://github.com/Synext-Solution/synx-highlighting.git")
+            and (keys == ["bugs","description","exports","files","homepage","license","name","repository","version"])' package.json
+          jq -e 'keys == ["checksums","marketplace"] and all(.[]; test("^[0-9a-f]{64}$"))' .github/release.json
+          npm pack --ignore-scripts --dry-run --json > "$RUNNER_TEMP/package.json"
+          printf '%s\n' "${payload[@]}" | sort > "$RUNNER_TEMP/expected"
+          jq -r '.[0].files[].path' "$RUNNER_TEMP/package.json" | sort | diff -u "$RUNNER_TEMP/expected" -
+      - name: Check editor and renderer entry points
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict'
+          import syntax from '@synext-solution/synx-grammar' with { type: 'json' }
+          import fences from '@synext-solution/synx-grammar/markdown' with { type: 'json' }
+          import config from '@synext-solution/synx-grammar/configuration' with { type: 'json' }
+          assert.equal(syntax.scopeName, 'source.synx')
+          assert.equal(syntax.name, 'synx')
+          assert.ok(syntax.aliases.includes('synx-reject') && syntax.patterns.length)
+          assert.ok(fences.injectionSelector.includes('text.html.markdown'))
+          assert.ok(fences.patterns.length && JSON.stringify(fences).includes(syntax.scopeName))
+          assert.ok(config.brackets.length && config.comments.lineComment)
+          NODE
