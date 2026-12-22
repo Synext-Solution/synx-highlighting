@@ -1,0 +1,1596 @@
+{
+  "name": "synx",
+  "aliases": [
+    "synx-reject"
+  ],
+  "scopeName": "source.synx",
+  "patterns": [
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "code": {
+      "patterns": [
+        {
+          "name": "meta.contract.synx",
+          "begin": "(?:(?:^|\\G)|(?<=[;{}]))[ \\t]*(\\b(?:invariant)\\b)(?![ \\t]*(?:[.=\\[;:}]|$))",
+          "end": "(?=[;}])",
+          "patterns": [
+            {
+              "include": "#invariant"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.documentation.synx",
+          "match": "///(?!/).*\\n?"
+        },
+        {
+          "name": "comment.line.double-slash.synx",
+          "match": "//.*\\n?"
+        },
+        {
+          "include": "#blockComment"
+        }
+      ]
+    },
+    "blockComment": {
+      "name": "comment.block.synx",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [
+        {
+          "include": "#blockComment"
+        }
+      ]
+    },
+    "literals": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.byte.synx",
+          "begin": "\\bb\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.synx",
+              "match": "\\\\([nrt\\\\\"0]|x[0-9a-fA-F]{2})"
+            },
+            {
+              "name": "invalid.illegal.escape.synx",
+              "match": "\\\\[^\\r\\n]?"
+            },
+            {
+              "name": "invalid.illegal.byte.synx",
+              "match": "[^\\x20-\\x7e\\r\\n]+"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.synx",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.synx",
+              "match": "(?!\\\\(?!u\\{(?!0{0,2}[dD][89a-fA-F][0-9A-Fa-f]{2}\\})(?:[0-9A-Fa-f]{1,5}|(?:0[0-9A-Fa-f]|10)[0-9A-Fa-f]{4})\\})u)\\\\([nrt\\\\\"'0$]|u\\{[0-9a-fA-F]{1,6}\\})"
+            },
+            {
+              "name": "invalid.illegal.escape.synx",
+              "match": "\\\\[^\\r\\n]?"
+            },
+            {
+              "name": "meta.interpolation.synx",
+              "begin": "\\$\\{",
+              "end": "\\}",
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.section.interpolation.begin.synx"
+                }
+              },
+              "endCaptures": {
+                "0": {
+                  "name": "punctuation.section.interpolation.end.synx"
+                }
+              },
+              "contentName": "meta.embedded.expression.synx",
+              "patterns": [
+                {
+                  "include": "#code"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "constant.character.byte.synx",
+          "match": "\\bb'([\\x20-\\x26\\x28-\\x5b\\x5d-\\x7e]|\\\\([nrt\\\\'0]|x[0-9a-fA-F]{2}))'",
+          "captures": {
+            "0": {
+              "patterns": [
+                {
+                  "name": "constant.character.escape.synx",
+                  "match": "\\\\([nrt\\\\'0]|x[0-9a-fA-F]{2})"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "constant.character.synx",
+          "match": "'([^'\\\\\\r\\n]|\\\\([nrt\\\\\"'0]|u\\{[0-9a-fA-F]{1,6}\\}))'",
+          "captures": {
+            "0": {
+              "patterns": [
+                {
+                  "name": "constant.character.escape.synx",
+                  "match": "(?!\\\\(?!u\\{(?!0{0,2}[dD][89a-fA-F][0-9A-Fa-f]{2}\\})(?:[0-9A-Fa-f]{1,5}|(?:0[0-9A-Fa-f]|10)[0-9A-Fa-f]{4})\\})u)\\\\([nrt\\\\\"'0]|u\\{[0-9a-fA-F]{1,6}\\})"
+                },
+                {
+                  "name": "invalid.illegal.escape.synx",
+                  "match": "\\\\[^\\r\\n]?"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "entity.name.label.synx",
+          "match": "'([A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)(?![A-Za-z0-9_'])"
+        },
+        {
+          "name": "invalid.illegal.character.synx",
+          "match": "(?:\\bb)?'(?:[^'\\\\\\r\\n]|\\\\.)*'"
+        },
+        {
+          "name": "invalid.illegal.character.synx",
+          "match": "(?:\\bb)?'(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)?"
+        },
+        {
+          "name": "constant.numeric.hex.synx",
+          "match": "(?=0x)\\b(?>0x[0-9a-fA-F](_?[0-9a-fA-F])*|0b[01](_?[01])*|[0-9](_?[0-9])*(\\.[0-9](_?[0-9])*)?(e[+-]?[0-9](_?[0-9])*)?)\\b"
+        },
+        {
+          "name": "constant.numeric.binary.synx",
+          "match": "(?=0b)\\b(?>0x[0-9a-fA-F](_?[0-9a-fA-F])*|0b[01](_?[01])*|[0-9](_?[0-9])*(\\.[0-9](_?[0-9])*)?(e[+-]?[0-9](_?[0-9])*)?)\\b"
+        },
+        {
+          "name": "constant.numeric.decimal.synx",
+          "match": "\\b(?>0x[0-9a-fA-F](_?[0-9a-fA-F])*|0b[01](_?[01])*|[0-9](_?[0-9])*(\\.[0-9](_?[0-9])*)?(e[+-]?[0-9](_?[0-9])*)?)\\b"
+        },
+        {
+          "name": "invalid.illegal.numeric.synx",
+          "match": "\\b[0-9][A-Za-z0-9_]*(?:\\.[0-9][A-Za-z0-9_]*)?"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.synx",
+          "match": "\\b(?:true|false)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.synx",
+          "match": "\\b(?:and|or|not|is)\\b"
+        },
+        {
+          "name": "storage.type.synx",
+          "match": "\\b(?:fn|proc|op|never|record|variant|resource|alias|port)\\b"
+        },
+        {
+          "name": "storage.type.binding.synx",
+          "match": "\\b(?:const|let|var)\\b"
+        },
+        {
+          "name": "storage.modifier.synx",
+          "match": "\\b(?:pub|internal|export|host|opaque|affine|linear|dyn|inout|move)\\b"
+        },
+        {
+          "name": "keyword.control.synx",
+          "match": "\\b(?:as|assert|break|continue|defer|else|embed|errdefer|for|if|in|match|return|test|use|while)\\b"
+        },
+        {
+          "name": "constant.language.wildcard.synx",
+          "match": "\\b_\\b"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "keyword.operator.range.synx",
+          "match": "\\.\\.="
+        },
+        {
+          "name": "punctuation.separator.namespace.synx",
+          "match": "::"
+        },
+        {
+          "name": "keyword.operator.arrow.synx",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.arrow.synx",
+          "match": "=>"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "=="
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "!="
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "<="
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": ">="
+        },
+        {
+          "name": "keyword.operator.range.synx",
+          "match": "\\.\\."
+        },
+        {
+          "name": "punctuation.definition.annotation.synx",
+          "match": "@"
+        },
+        {
+          "name": "punctuation.definition.annotation.synx",
+          "match": "#"
+        },
+        {
+          "name": "punctuation.separator.synx",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.separator.synx",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.synx",
+          "match": ","
+        },
+        {
+          "name": "punctuation.accessor.synx",
+          "match": "\\."
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\("
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\)"
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\{"
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\}"
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\["
+        },
+        {
+          "name": "punctuation.section.synx",
+          "match": "\\]"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "<"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": ">"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "\\+"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "-"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "\\*"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "/"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "%"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "\\|"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "\\?"
+        }
+      ]
+    },
+    "block": {
+      "name": "meta.block.synx",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "name": "variable.other.property.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b(?=[ \\t]*:(?!:))"
+        },
+        {
+          "include": "#code"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "arguments": {
+      "name": "meta.arguments.synx",
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#arguments"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#expression"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "brackets": {
+      "name": "meta.brackets.synx",
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#arguments"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#expression"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "types": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#guarantees"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#typeArguments"
+        },
+        {
+          "include": "#tupleTypes"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "name": "entity.name.namespace.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b(?=[ \\t]*::)"
+        },
+        {
+          "name": "entity.name.type.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "tupleTypes": {
+      "name": "meta.type.tuple.synx",
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        {
+          "include": "#types"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "typeArguments": {
+      "name": "meta.type.arguments.synx",
+      "begin": "(<)",
+      "end": ">|(?=[);\\]}])",
+      "patterns": [
+        {
+          "include": "#types"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.section.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.synx"
+        }
+      }
+    },
+    "generics": {
+      "name": "meta.type.parameters.synx",
+      "begin": "<(?=[ \\t]*(?:[A-Za-z_/]|$))",
+      "end": ">|(?=[();{}])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "meta.type.constant.synx",
+          "begin": "(\\b(?:const)\\b)[ \\t]+((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)",
+          "end": "(?=[,);{}=>])",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "name": "meta.type.synx",
+              "begin": ":(?!:)",
+              "end": "(?=[,);{}=>])",
+              "patterns": [
+                {
+                  "include": "#types"
+                }
+              ],
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.separator.synx"
+                }
+              }
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.binding.synx"
+            },
+            "2": {
+              "name": "variable.other.constant.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.bound.synx",
+          "begin": ":(?!:)",
+          "end": "(?=[,);{}=>])",
+          "patterns": [
+            {
+              "name": "storage.modifier.bound.synx",
+              "match": "\\b(?:any|copy|data|eq|readable|codec)\\b(?=[ \\t]*(?:[+,>]|$))"
+            },
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.separator.synx"
+            }
+          }
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "name": "entity.name.type.parameter.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "guarantees": {
+      "name": "meta.guarantees.synx",
+      "begin": "(\\b(?:guarantees)\\b)[ \\t]*(\\()",
+      "end": "\\)|(?=[{};])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "name": "constant.language.guarantee.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.contract.synx"
+        },
+        "2": {
+          "name": "punctuation.section.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.synx"
+        }
+      }
+    },
+    "annotation": {
+      "name": "meta.annotation.synx",
+      "begin": "(?=[@#])",
+      "end": "(?=\\S)(?![@#({\\[<?]|::|//|/\\*|\\.(?!\\.))",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "include": "#arguments"
+        },
+        {
+          "include": "#brackets"
+        },
+        {
+          "include": "#turbofish"
+        },
+        {
+          "include": "#typeArguments"
+        },
+        {
+          "include": "#members"
+        },
+        {
+          "name": "keyword.operator.synx",
+          "match": "\\?"
+        },
+        {
+          "name": "meta.annotation.segment.synx",
+          "begin": "([@#])|(::)",
+          "end": "(?!b[\"'])(?:((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)(?=[ \\t]*(?:<|::(?![ \\t]*<)))|((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))|(?=\\S)(?!//|/\\*)",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.annotation.synx"
+            },
+            "2": {
+              "name": "punctuation.separator.namespace.synx"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "entity.name.namespace.synx"
+            },
+            "2": {
+              "name": "entity.name.function.decorator.synx"
+            }
+          }
+        }
+      ]
+    },
+    "fields": {
+      "name": "meta.fields.synx",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#annotation"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "name": "variable.other.property.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "name": "meta.type.synx",
+          "begin": ":(?!:)",
+          "end": "(?=[,);{}=>])",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.separator.synx"
+            }
+          }
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "constructors": {
+      "name": "meta.constructors.synx",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#annotation"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#tupleTypes"
+        },
+        {
+          "include": "#fields"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "name": "entity.name.tag.constructor.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "include": "#annotation"
+        },
+        {
+          "name": "storage.modifier.synx",
+          "match": "\\b(?:meta)\\b(?=[ \\t]+(?:\\b(?:opaque)\\b[ \\t]+)?\\b(?:record|variant)\\b)"
+        },
+        {
+          "name": "storage.modifier.synx",
+          "match": "\\b(?:comptime)\\b(?=[ \\t]+\\b(?:fn)\\b)"
+        },
+        {
+          "match": "(?:(?:^|\\G)|(?<=\\}))[ \\t]*(\\b(?:where)\\b)(?=[ \\t]*\\{)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.declaration.variant.synx",
+          "begin": "(\\b(?:variant)\\b)[ \\t]+((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)",
+          "end": "(?<=\\})|(?=;)",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#generics"
+            },
+            {
+              "include": "#constructors"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.synx"
+            },
+            "2": {
+              "name": "entity.name.type.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.declaration.type.synx",
+          "begin": "(\\b(?:record|port|alias|resource)\\b|\\b(?:artifact)\\b)[ \\t]+((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)",
+          "end": "(?<=\\})|(?=[;}])",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#generics"
+            },
+            {
+              "include": "#fields"
+            },
+            {
+              "name": "meta.type.synx",
+              "begin": ":(?!:)",
+              "end": "(?=[,);{}=>])",
+              "patterns": [
+                {
+                  "include": "#types"
+                }
+              ],
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.separator.synx"
+                }
+              }
+            },
+            {
+              "name": "meta.type.alias.synx",
+              "begin": "=",
+              "end": "(?=[;}])",
+              "patterns": [
+                {
+                  "include": "#types"
+                }
+              ],
+              "beginCaptures": {
+                "0": {
+                  "name": "keyword.operator.synx"
+                }
+              }
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.synx"
+            },
+            "2": {
+              "name": "entity.name.type.synx"
+            }
+          }
+        }
+      ]
+    },
+    "parameters": {
+      "name": "meta.parameters.synx",
+      "begin": "\\(",
+      "end": "\\)|(?=[{};])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#annotation"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "name": "variable.parameter.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "name": "meta.type.synx",
+          "begin": ":(?!:)",
+          "end": "(?=[,);{}=>])",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.separator.synx"
+            }
+          }
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.begin.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.end.synx"
+        }
+      }
+    },
+    "signature": {
+      "name": "meta.signature.synx",
+      "begin": "(\\b(?:fn|proc|op)\\b)(?=[ \\t]*(?:[A-Za-z_(</-]|$))(?:[ \\t]+((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))?",
+      "end": "(?=[{};])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#guarantees"
+        },
+        {
+          "include": "#parameters"
+        },
+        {
+          "include": "#generics"
+        },
+        {
+          "name": "constant.language.wildcard.synx",
+          "match": "\\b_\\b"
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "\\b(?:requires)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))",
+          "end": "(?=[{};])|(?=\\b(?:requires)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:ensures)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$)))",
+          "patterns": [
+            {
+              "include": "#requires"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "\\b(?:ensures)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))",
+          "end": "(?=[{};])|(?=\\b(?:requires)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:ensures)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$)))",
+          "patterns": [
+            {
+              "include": "#ensures"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))",
+          "end": "(?=[{};])",
+          "patterns": [
+            {
+              "include": "#expression"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.return-type.synx",
+          "begin": "(->)(?:[ \\t]*((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)(?![ \\t]*::))?",
+          "end": "(?=[{};])|(?=\\b(?:requires)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:ensures)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))|\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$)))",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.operator.arrow.synx"
+            },
+            "2": {
+              "name": "entity.name.type.synx"
+            }
+          }
+        },
+        {
+          "name": "entity.name.function.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.synx"
+        },
+        "2": {
+          "name": "entity.name.function.synx"
+        }
+      }
+    },
+    "requires": {
+      "patterns": [
+        {
+          "name": "meta.contract.synx",
+          "begin": "(\\b(?:all)\\b)([ \\t]*(?:(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)[ \\t]*,[ \\t]*)?(?:\\b(?:borrow)\\b[ \\t]+)?(?:\\.?(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)(?:[ \\t]*(?:(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\})))?|(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|\\.(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\}))[ \\t]+\\b(?:in)\\b)",
+          "end": "\\}|(?=;)",
+          "patterns": [
+            {
+              "name": "punctuation.section.begin.synx",
+              "match": "\\{"
+            },
+            {
+              "include": "#requires"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.contract.synx"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "match": "(\\b(?:borrow)\\b)(?=[ \\t]*(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false)\\b|[0-9_.\"'\\[(\\-]))(?:[ \\t]*(\\.)((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))?",
+                  "captures": {
+                    "1": {
+                      "name": "storage.modifier.synx"
+                    },
+                    "2": {
+                      "name": "punctuation.accessor.synx"
+                    },
+                    "3": {
+                      "name": "entity.name.tag.constructor.synx"
+                    }
+                  }
+                },
+                {
+                  "include": "#expression"
+                }
+              ]
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.end.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "ensures": {
+      "patterns": [
+        {
+          "name": "support.function.contract.synx",
+          "match": "\\b(?:old)\\b(?=[ \\t]*\\()"
+        },
+        {
+          "name": "variable.language.result.synx",
+          "match": "\\b(?:result)\\b(?![ \\t]*::)"
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "(\\b(?:all)\\b)([ \\t]*(?:(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)[ \\t]*,[ \\t]*)?(?:\\b(?:borrow)\\b[ \\t]+)?(?:\\.?(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)(?:[ \\t]*(?:(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\})))?|(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|\\.(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\}))[ \\t]+\\b(?:in)\\b)",
+          "end": "\\}|(?=;)",
+          "patterns": [
+            {
+              "name": "punctuation.section.begin.synx",
+              "match": "\\{"
+            },
+            {
+              "include": "#ensures"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.contract.synx"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "match": "(\\b(?:borrow)\\b)(?=[ \\t]*(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false)\\b|[0-9_.\"'\\[(\\-]))(?:[ \\t]*(\\.)((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))?",
+                  "captures": {
+                    "1": {
+                      "name": "storage.modifier.synx"
+                    },
+                    "2": {
+                      "name": "punctuation.accessor.synx"
+                    },
+                    "3": {
+                      "name": "entity.name.tag.constructor.synx"
+                    }
+                  }
+                },
+                {
+                  "include": "#expression"
+                }
+              ]
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.end.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "invariant": {
+      "patterns": [
+        {
+          "name": "support.function.contract.synx",
+          "match": "\\b(?:old)\\b(?=[ \\t]*\\()"
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "(\\b(?:all)\\b)([ \\t]*(?:(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)[ \\t]*,[ \\t]*)?(?:\\b(?:borrow)\\b[ \\t]+)?(?:\\.?(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)(?:[ \\t]*(?:(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\})))?|(\\((?:[^();\\r\\n]|\\g<-1>)*\\))|\\.(\\{(?:[^{};\\r\\n]|\\g<-1>)*\\}))[ \\t]+\\b(?:in)\\b)",
+          "end": "\\}|(?=;)",
+          "patterns": [
+            {
+              "name": "punctuation.section.begin.synx",
+              "match": "\\{"
+            },
+            {
+              "include": "#invariant"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.contract.synx"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "match": "(\\b(?:borrow)\\b)(?=[ \\t]*(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false)\\b|[0-9_.\"'\\[(\\-]))(?:[ \\t]*(\\.)((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))?",
+                  "captures": {
+                    "1": {
+                      "name": "storage.modifier.synx"
+                    },
+                    "2": {
+                      "name": "punctuation.accessor.synx"
+                    },
+                    "3": {
+                      "name": "entity.name.tag.constructor.synx"
+                    }
+                  }
+                },
+                {
+                  "include": "#expression"
+                }
+              ]
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.end.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "binding": {
+      "name": "meta.binding.synx",
+      "begin": "\\b(?:let|var|const)\\b",
+      "end": "(?=[=;}])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "(\\b(?:borrow)\\b)(?=[ \\t]*(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false)\\b|[0-9_.\"'\\[(\\-]))(?:[ \\t]*(\\.)((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b))?",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.synx"
+            },
+            "2": {
+              "name": "punctuation.accessor.synx"
+            },
+            "3": {
+              "name": "entity.name.tag.constructor.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.type.synx",
+          "begin": ":(?!:)",
+          "end": "(?=[,);{}=>])",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.separator.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "storage.type.binding.synx"
+        }
+      }
+    },
+    "typeMatch": {
+      "name": "meta.type.match.synx",
+      "begin": "\\b(?:match)\\b(?=[ \\t]*<)",
+      "end": "(?<=\\})|(?=[;}])",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#typeArguments"
+        },
+        {
+          "name": "meta.type.arms.synx",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "name": "meta.match.arm.synx",
+              "begin": "=>",
+              "end": "(?=[,}])",
+              "patterns": [
+                {
+                  "include": "#arguments"
+                },
+                {
+                  "include": "#brackets"
+                },
+                {
+                  "include": "#expression"
+                }
+              ],
+              "beginCaptures": {
+                "0": {
+                  "name": "keyword.operator.arrow.synx"
+                }
+              }
+            },
+            {
+              "name": "support.type.shape.synx",
+              "match": "(?<!::)\\b(?:Tuple|Record|Variant|Sealed)\\b(?![ \\t]*::)"
+            },
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.begin.synx"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.end.synx"
+            }
+          }
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.synx"
+        }
+      }
+    },
+    "loop": {
+      "name": "meta.loop.header.synx",
+      "begin": "(\\b(?:for|while)\\b)(?:[ \\t]*(<)[ \\t]*((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)[ \\t]*(>))?",
+      "end": "(?=[{};])|(?==>)",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "name": "meta.type.arguments.synx",
+          "begin": "(\\b(?:in)\\b)[ \\t]+(\\b(?:fields|cases)\\b)[ \\t]*(<)(?=[^;{}]+>[ \\t]*(?:\\{|$))",
+          "end": ">|(?=[);\\]}])",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.synx"
+            },
+            "2": {
+              "name": "keyword.control.structural.synx"
+            },
+            "3": {
+              "name": "punctuation.section.synx"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "\\b(?:invariant)\\b(?=[ \\t]+[^ \\t=<>.{;])",
+          "end": "(?=[{};])|(?=\\b(?:invariant)\\b|\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$)))",
+          "patterns": [
+            {
+              "include": "#invariant"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "name": "meta.contract.synx",
+          "begin": "\\b(?:decreases)\\b(?=[ \\t]*(?:(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-])|//|/\\*|$))(?=[ \\t]+[^ \\t=<>.{;])",
+          "end": "(?=[{};])",
+          "patterns": [
+            {
+              "include": "#expression"
+            }
+          ],
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.control.contract.synx"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.synx"
+        },
+        "2": {
+          "name": "punctuation.section.synx"
+        },
+        "3": {
+          "name": "entity.name.type.parameter.synx"
+        },
+        "4": {
+          "name": "punctuation.section.synx"
+        }
+      }
+    },
+    "turbofish": {
+      "name": "meta.type.arguments.synx",
+      "begin": "(::)[ \\t]*(<)",
+      "end": ">|(?=[);\\]}])",
+      "patterns": [
+        {
+          "include": "#types"
+        }
+      ],
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.separator.namespace.synx"
+        },
+        "2": {
+          "name": "punctuation.section.synx"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.synx"
+        }
+      }
+    },
+    "member": {
+      "name": "meta.member.synx",
+      "begin": "\\.(?!\\.)",
+      "end": "(0|[1-9][0-9]*)|((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)(?=[ \\t]*(?:\\(|::[ \\t]*<))|((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)|(?=\\S)(?!//|/\\*)",
+      "patterns": [
+        {
+          "include": "#comments"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.accessor.synx"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "constant.numeric.tuple-index.synx"
+        },
+        "2": {
+          "name": "entity.name.function.method.synx"
+        },
+        "3": {
+          "name": "variable.other.property.synx"
+        }
+      }
+    },
+    "members": {
+      "patterns": [
+        {
+          "match": "(?:(?:^|\\G)|(?<=[=({\\[|:;,>+*/%\\-])|(?<=\\b(?:return)\\b)|(?<=\\b(?:is)\\b)|(?<=\\b(?:not)\\b)|(?<=\\b(?:let)\\b)|(?<=\\b(?:var)\\b)|(?<=\\b(?:in)\\b)|(?<=\\b(?:if)\\b)|(?<=\\b(?:match)\\b)|(?<=\\b(?:move)\\b)|(?<=\\b(?:inout)\\b)|(?<=\\b(?:and)\\b)|(?<=\\b(?:or)\\b))[ \\t]*(\\.)((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.synx"
+            },
+            "2": {
+              "name": "entity.name.tag.constructor.synx"
+            }
+          }
+        },
+        {
+          "include": "#member"
+        },
+        {
+          "name": "meta.continuation.synx",
+          "begin": "(?!(?:(?<=\\b(?:return)\\b)|(?<=\\b(?:is)\\b)|(?<=\\b(?:not)\\b)|(?<=\\b(?:let)\\b)|(?<=\\b(?:var)\\b)|(?<=\\b(?:in)\\b)|(?<=\\b(?:if)\\b)|(?<=\\b(?:match)\\b)|(?<=\\b(?:move)\\b)|(?<=\\b(?:inout)\\b)|(?<=\\b(?:and)\\b)|(?<=\\b(?:or)\\b)))(?<=[A-Za-z0-9_)\\]\"'?])(?=[ \\t]*(?://|/\\*|\\r?$))",
+          "end": "(?=\\S)",
+          "patterns": [
+            {
+              "include": "#member"
+            },
+            {
+              "include": "#comments"
+            }
+          ],
+          "applyEndPatternLast": true
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#members"
+        },
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "include": "#binding"
+        },
+        {
+          "include": "#signature"
+        },
+        {
+          "include": "#typeMatch"
+        },
+        {
+          "include": "#loop"
+        },
+        {
+          "match": "(\\b(?:embed)\\b)[ \\t]+(\\b(?:string|bytes)\\b)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.synx"
+            },
+            "2": {
+              "name": "storage.modifier.synx"
+            }
+          }
+        },
+        {
+          "match": "(\\b(?:match)\\b)[ \\t]+(\\b(?:borrow)\\b)(?=[ \\t]*(?:(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|\\b(?:true|false|not|if|match|fn|proc|embed|while|for|return|break|continue)\\b|[0-9.\"'\\[(\\-]))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.synx"
+            },
+            "2": {
+              "name": "storage.modifier.synx"
+            }
+          }
+        },
+        {
+          "name": "storage.modifier.synx",
+          "match": "\\b(?:borrow)\\b(?=[ \\t]+(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b|_)[ \\t]*(?:[),}|]|=>|\\b(?:if|in)\\b))"
+        },
+        {
+          "name": "keyword.control.synx",
+          "match": "\\b(?:comptime)\\b(?=[ \\t]*\\{)"
+        },
+        {
+          "name": "meta.type.test.synx",
+          "begin": "(\\b(?:is)\\b)(?:[ \\t]+(\\b(?:not)\\b))?[ \\t]+((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)(?![ \\t]*::)",
+          "end": "(?=\\S)(?![<\\[])|$",
+          "patterns": [
+            {
+              "include": "#typeArguments"
+            },
+            {
+              "include": "#brackets"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.operator.logical.synx"
+            },
+            "2": {
+              "name": "keyword.operator.logical.synx"
+            },
+            "3": {
+              "name": "entity.name.type.synx"
+            }
+          }
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#turbofish"
+        },
+        {
+          "name": "meta.type.arguments.synx",
+          "begin": "((?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b)[ \\t]*(<)(?=(?:(?!\\b(?:and|or)\\b)[^;{}=|<>()\\r\\n]|(<(?:[^<>;\\r\\n]|\\g<-1>)*>)|(\\((?:[^();\\r\\n]|\\g<-1>)*\\)))+>[ \\t]*::)",
+          "end": ">|(?=[);\\]}])",
+          "patterns": [
+            {
+              "include": "#types"
+            }
+          ],
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.type.synx"
+            },
+            "2": {
+              "name": "punctuation.section.synx"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.synx"
+            }
+          }
+        },
+        {
+          "name": "entity.name.tag.constructor.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b(?=[ \\t]*\\{[ \\t]*(?:\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b[ \\t]*(?:,|:(?!:))|\\.\\.))"
+        },
+        {
+          "name": "entity.name.function.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b(?=[ \\t]*(?:\\(|::[ \\t]*<))"
+        },
+        {
+          "name": "entity.name.namespace.synx",
+          "match": "(?!\\b(?:affine|alias|and|as|assert|break|const|continue|defer|dyn|else|embed|errdefer|export|false|fn|for|host|if|in|inout|internal|is|let|linear|match|move|never|not|op|opaque|or|port|proc|pub|record|resource|return|test|true|use|var|variant|while)\\b)\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b(?=[ \\t]*::)"
+        },
+        {
+          "name": "variable.other.readwrite.synx",
+          "match": "\\b(?:[A-Za-z][A-Za-z0-9_]*|_[A-Za-z0-9_]+)\\b"
+        },
+        {
+          "include": "#punctuation"
+        },
+        {
+          "name": "invalid.illegal.synx",
+          "match": "[^ \\t\\r\\n]"
+        }
+      ]
+    }
+  }
+}

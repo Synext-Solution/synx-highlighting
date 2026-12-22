@@ -1,0 +1,20 @@
+{
+  "schema_version": "4.0.0",
+  "packages": [
+    {
+      "name": "Synx",
+      "author": "Synext Solution Sdn. Bhd.",
+      "description": "Syntax highlighting for Synx source files.",
+      "homepage": "https://github.com/Synext-Solution/synx-highlighting",
+      "releases": [
+        {
+          "version": "0.0.0",
+          "date": "2026-12-22 00:00:00",
+          "sublime_text": ">=4000",
+          "url": "https://github.com/Synext-Solution/synx-highlighting/releases/download/v0.0.0/Synx.sublime-package",
+          "sha256": "b779746c5e7f8bbfef1ee1bf3004bf752fe0d87712561452880656e8e52041c9"
+        }
+      ]
+    }
+  ]
+}

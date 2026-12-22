@@ -1,0 +1,26 @@
+{
+  "name": "@synext-solution/synx-grammar",
+  "version": "0.0.0",
+  "description": "Synx syntax highlighting for source files and Markdown code fences.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Synext-Solution/synx-highlighting.git"
+  },
+  "homepage": "https://github.com/Synext-Solution/synx-highlighting",
+  "bugs": {
+    "url": "https://github.com/Synext-Solution/synx-highlighting/issues"
+  },
+  "exports": {
+    ".": "./syntaxes/synx.tmLanguage.json",
+    "./markdown": "./syntaxes/markdown.tmLanguage.json",
+    "./configuration": "./language-configuration.json"
+  },
+  "files": [
+    "README.md",
+    "LICENSE",
+    "language-configuration.json",
+    "syntaxes/synx.tmLanguage.json",
+    "syntaxes/markdown.tmLanguage.json"
+  ]
+}
