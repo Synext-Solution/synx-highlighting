@@ -31,8 +31,8 @@ Use one Synx grammar per editor to avoid conflicting registrations.
 
 ## Shiki and web documentation
 
-Install the [grammar package](https://www.npmjs.com/package/@synext-solution/synx-grammar)
-alongside Shiki. The package contains JSON data and has no runtime dependencies.
+This example uses Node.js 24. Install the [grammar package](https://www.npmjs.com/package/@synext-solution/synx-grammar)
+alongside Shiki. The grammar contains JSON data and has no runtime dependencies.
 
 ```sh
 npm install @synext-solution/synx-grammar shiki
